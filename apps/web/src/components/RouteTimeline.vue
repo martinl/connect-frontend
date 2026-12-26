@@ -4,6 +4,9 @@ import RouteSpriteStrip from '@/components/RouteSpriteStrip.vue'
 import type { TimelineEvent } from '@/api/queries/routes'
 import { formatPlaybackTime, getSegmentDataUrl } from '@/lib/route'
 
+const TILE_WIDTH = 128
+const TILE_HEIGHT = 80
+
 const props = defineProps<{
   dongleId: string
   routeId: string
@@ -19,6 +22,7 @@ const emit = defineEmits<{
 const barEl = ref<HTMLElement | null>(null)
 const hoverRatio = ref<number | null>(null)
 const brokenSegments = reactive(new Set<number>())
+const tileCounts = reactive<Record<number, number>>({})
 
 const safeDuration = computed(() => Math.max(1, props.durationSec))
 const progressPct = computed(() =>
@@ -37,10 +41,22 @@ const hoverSpriteUrl = computed(() =>
   getSegmentDataUrl(props.dongleId, props.routeId, hoverSegment.value, 'sprite.jpg'),
 )
 
-const hoverFrameIndex = computed(() => {
-  const secInSeg = hoverTimeSec.value % 60
-  return Math.min(11, Math.floor(secInSeg / 5))
+const hoverTileCount = computed(() => tileCounts[hoverSegment.value] || 12)
+
+const hoverTileIndex = computed(() => {
+  const segStart = hoverSegment.value * 60
+  const segEnd = Math.min(safeDuration.value, segStart + 60)
+  const segDur = Math.max(1, segEnd - segStart)
+  const fraction = Math.max(0, Math.min(1, (hoverTimeSec.value - segStart) / segDur))
+  return Math.min(hoverTileCount.value - 1, Math.floor(fraction * hoverTileCount.value))
 })
+
+function onHoverSpriteLoad(e: Event, seg: number) {
+  const img = e.target as HTMLImageElement | null
+  if (!img || !img.naturalWidth) return
+  const count = Math.round(img.naturalWidth / TILE_WIDTH)
+  if (count > 0) tileCounts[seg] = count
+}
 
 interface StateSpan {
   startPct: number
@@ -130,7 +146,7 @@ function markBroken(seg: number) {
       @pointerleave="onPointerLeave"
       @click="onClick"
     >
-      <!-- Thumbnail sprite strip (matches openpilot-frontend) -->
+      <!-- Thumbnail sprite strip (full route scaled across bar) -->
       <div class="overflow-hidden rounded-t-md border border-b-0">
         <RouteSpriteStrip
           :dongle-id="dongleId"
@@ -173,7 +189,7 @@ function markBroken(seg: number) {
         :style="{ left: `${progressPct}%` }"
       />
 
-      <!-- Sprite hover preview -->
+      <!-- Sprite hover preview (exact native 128x80 tile sizing & real tileCount) -->
       <div
         v-if="hoverRatio !== null"
         class="pointer-events-none absolute bottom-16 z-20 -translate-x-1/2 overflow-hidden rounded-md border bg-card shadow-lg"
@@ -181,16 +197,19 @@ function markBroken(seg: number) {
       >
         <div
           v-if="hoverSpriteUrl && !brokenSegments.has(hoverSegment)"
-          class="relative h-16 w-28 overflow-hidden bg-black"
+          class="relative overflow-hidden bg-black"
+          :style="{ width: `${TILE_WIDTH}px`, height: `${TILE_HEIGHT}px` }"
         >
           <img
             :src="hoverSpriteUrl"
             alt=""
-            class="absolute top-0 left-0 h-full max-w-none"
+            class="absolute top-0 left-0 max-w-none"
             :style="{
-              width: '1200%',
-              transform: `translateX(-${(hoverFrameIndex / 12) * 100}%)`,
+              width: `${hoverTileCount * TILE_WIDTH}px`,
+              height: `${TILE_HEIGHT}px`,
+              transform: `translateX(-${hoverTileIndex * TILE_WIDTH}px)`,
             }"
+            @load="onHoverSpriteLoad($event, hoverSegment)"
             @error="markBroken(hoverSegment)"
           />
         </div>
