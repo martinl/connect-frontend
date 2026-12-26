@@ -196,6 +196,7 @@ onBeforeUnmount(() => {
       <video
         ref="videoEl"
         class="h-full w-full cursor-pointer object-contain"
+        crossorigin="use-credentials"
         playsinline
         muted
         @click="togglePlay"
