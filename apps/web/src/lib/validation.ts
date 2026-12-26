@@ -39,10 +39,10 @@ export function isSafeHttpUrl(raw: string, allowHttp = false): boolean {
 
 /**
  * SEC-ASVS-9.1: Resolve and validate API base URL.
- * Defaults to https://api-test.muuga.casa.
+ * Defaults to https://api.example.com.
  */
 export function resolveApiBaseUrl(raw: string | undefined, isDev: boolean): string {
-  const value = (raw?.trim() || 'https://api-test.muuga.casa').replace(/\/+$/, '')
+  const value = (raw?.trim() || 'https://api.example.com').replace(/\/+$/, '')
   if (!isSafeHttpUrl(value, isDev)) {
     throw new Error('VITE_API_BASE_URL must use https:// in production builds.')
   }

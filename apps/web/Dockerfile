@@ -5,7 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-ARG VITE_API_BASE_URL=https://api-test.muuga.casa
+ARG VITE_API_BASE_URL=https://api.example.com
 ARG VITE_MAP_STYLE_DARK_URL=https://tiles.openfreemap.org/styles/dark
 ARG VITE_MAP_STYLE_LIGHT_URL=https://tiles.openfreemap.org/styles/positron
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL

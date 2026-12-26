@@ -24,7 +24,7 @@ describe('sanitizeRedirectPath', () => {
 
 describe('isSafeHttpUrl', () => {
   it('allows https always and http only when enabled', () => {
-    expect(isSafeHttpUrl('https://api-test.muuga.casa')).toBe(true)
+    expect(isSafeHttpUrl('https://api.example.com')).toBe(true)
     expect(isSafeHttpUrl('http://localhost:8000', false)).toBe(false)
     expect(isSafeHttpUrl('http://localhost:8000', true)).toBe(true)
     expect(isSafeHttpUrl('javascript:alert(1)', true)).toBe(false)
@@ -34,7 +34,7 @@ describe('isSafeHttpUrl', () => {
 
 describe('resolveApiBaseUrl', () => {
   it('defaults to api-test and strips trailing slashes', () => {
-    expect(resolveApiBaseUrl(undefined, false)).toBe('https://api-test.muuga.casa')
+    expect(resolveApiBaseUrl(undefined, false)).toBe('https://api.example.com')
     expect(resolveApiBaseUrl('https://api.example.com///', false)).toBe('https://api.example.com')
   })
 
