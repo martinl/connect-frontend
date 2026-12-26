@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
+  FileCode2,
   Share2,
   Trash2,
 } from 'lucide-vue-next'
@@ -197,6 +198,14 @@ function safeFileUrl(url: string): string | undefined {
           <Check v-if="shareCopied" class="h-4 w-4" />
           <Share2 v-else class="h-4 w-4" />
           <span>{{ shareCopied ? 'Copied' : 'Share' }}</span>
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          @click="router.push({ name: 'route-qlog', params: { dongleId, routeId } })"
+        >
+          <FileCode2 class="h-4 w-4" />
+          <span>Qlog</span>
         </Button>
         <Button v-if="downloadUrl" as-child variant="outline" size="sm">
           <a :href="downloadUrl" target="_blank" rel="noopener noreferrer">

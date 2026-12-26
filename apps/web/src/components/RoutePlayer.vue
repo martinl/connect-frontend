@@ -35,7 +35,8 @@ const duration = ref(0)
 const playbackRate = ref(1)
 const errorMsg = ref<string | null>(null)
 
-const SPEEDS = [0.5, 1, 1.5, 2]
+const isNativeHls = ref(false)
+const availableSpeeds = ref<number[]>([0.5, 1, 1.5, 2, 4])
 let hlsInstance: Hls | null = null
 
 async function initPlayer() {
@@ -49,6 +50,8 @@ async function initPlayer() {
     const HlsMod = await import('hls.js')
     const HlsCtor = HlsMod.default
     if (HlsCtor.isSupported()) {
+      isNativeHls.value = false
+      availableSpeeds.value = [0.5, 1, 1.5, 2, 4]
       hlsInstance = new HlsCtor({
         xhrSetup: (xhr) => {
           xhr.withCredentials = true
@@ -69,6 +72,10 @@ async function initPlayer() {
       hlsInstance.loadSource(props.src)
       hlsInstance.attachMedia(video)
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      // Safari native HLS speed cap (rewrite-plan.md)
+      isNativeHls.value = true
+      availableSpeeds.value = [1, 2]
+      if (!availableSpeeds.value.includes(playbackRate.value)) playbackRate.value = 1
       video.src = props.src
     } else {
       isBuffering.value = false
@@ -107,8 +114,9 @@ function toggleMute() {
 function cycleSpeed() {
   const video = videoEl.value
   if (!video) return
-  const nextIdx = (SPEEDS.indexOf(playbackRate.value) + 1) % SPEEDS.length
-  playbackRate.value = SPEEDS[nextIdx]
+  const list = availableSpeeds.value
+  const nextIdx = (list.indexOf(playbackRate.value) + 1) % list.length
+  playbackRate.value = list[nextIdx]
   video.playbackRate = playbackRate.value
 }
 

@@ -186,7 +186,10 @@ export function useRouteCoordsQuery(
             return raw
               .filter(
                 (p): p is { t?: number; lat: number; lng: number; speed?: number; dist?: number } =>
-                  Boolean(p) && typeof p === 'object' && typeof p.lat === 'number' && typeof p.lng === 'number',
+                  Boolean(p) &&
+                  typeof p === 'object' &&
+                  Number.isFinite(p.lat) &&
+                  Number.isFinite(p.lng),
               )
               .map((p, i) => {
                 const rawT = typeof p.t === 'number' ? p.t : i
