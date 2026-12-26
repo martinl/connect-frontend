@@ -65,3 +65,14 @@ export function isValidEmail(value: string): boolean {
 export function isAthenaOfflineQueued(result: unknown): boolean {
   return result === 'Device offline, message queued'
 }
+
+export function isValidLatLng(lat: number, lng: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180
+  )
+}

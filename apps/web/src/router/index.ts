@@ -62,6 +62,16 @@ const router = createRouter({
           component: () => import('@/views/DeviceManageView.vue'),
         },
         {
+          path: 'devices/:dongleId/navigation',
+          name: 'device-navigation',
+          component: () => import('@/views/NavigationView.vue'),
+        },
+        {
+          path: 'admin',
+          name: 'admin',
+          component: () => import('@/views/AdminView.vue'),
+        },
+        {
           path: 'settings',
           name: 'settings',
           component: () => import('@/views/SettingsView.vue'),
