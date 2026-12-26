@@ -32,6 +32,16 @@ const router = createRouter({
           component: () => import('@/views/DashboardView.vue'),
         },
         {
+          path: 'devices/:dongleId/routes',
+          name: 'device-routes',
+          component: () => import('@/views/RoutesView.vue'),
+        },
+        {
+          path: 'devices/:dongleId/routes/:routeId',
+          name: 'route-detail',
+          component: () => import('@/views/RouteDetailView.vue'),
+        },
+        {
           path: 'settings',
           name: 'settings',
           component: () => import('@/views/SettingsView.vue'),

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Car,
+  Film,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -130,13 +131,23 @@ async function handleSignOut() {
       <!-- Primary nav -->
       <nav class="flex-1 space-y-1 p-3" aria-label="Main navigation">
         <RouterLink
-          to="/"
+          :to="activeDongleId ? `/devices/${activeDongleId}` : '/'"
           class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
           active-class="bg-accent text-accent-foreground font-medium"
           @click="mobileMenuOpen = false"
         >
           <LayoutDashboard class="h-4 w-4" />
           <span>Overview</span>
+        </RouterLink>
+        <RouterLink
+          v-if="activeDongleId"
+          :to="`/devices/${activeDongleId}/routes`"
+          class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+          active-class="bg-accent text-accent-foreground font-medium"
+          @click="mobileMenuOpen = false"
+        >
+          <Film class="h-4 w-4" />
+          <span>Drives</span>
         </RouterLink>
         <RouterLink
           to="/jwt"
