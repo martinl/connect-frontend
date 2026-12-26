@@ -188,13 +188,18 @@ export function useRouteCoordsQuery(
                 (p): p is { t?: number; lat: number; lng: number; speed?: number; dist?: number } =>
                   Boolean(p) && typeof p === 'object' && typeof p.lat === 'number' && typeof p.lng === 'number',
               )
-              .map((p, i) => ({
-                t: typeof p.t === 'number' ? p.t : seg * 60 + i,
-                lat: p.lat,
-                lng: p.lng,
-                speed: p.speed,
-                dist: p.dist,
-              }))
+              .map((p, i) => {
+                const rawT = typeof p.t === 'number' ? p.t : i
+                // Normalize segment-relative timestamps (0..59) so segments never interleave
+                const t = rawT < 60 && seg > 0 ? seg * 60 + rawT : rawT
+                return {
+                  t,
+                  lat: p.lat,
+                  lng: p.lng,
+                  speed: p.speed,
+                  dist: p.dist,
+                }
+              })
           } catch {
             return []
           }
@@ -208,6 +213,8 @@ export function useRouteCoordsQuery(
 export interface TimelineEvent {
   timeSec: number
   type: string
+  state?: string
+  endTimeSec?: number
 }
 
 export function useRouteEventsQuery(
@@ -236,10 +243,20 @@ export function useRouteEventsQuery(
             if (!Array.isArray(raw)) return []
             return (raw as RouteEventItem[])
               .filter((ev) => Boolean(ev) && typeof ev.type === 'string')
-              .map((ev) => ({
-                timeSec: getEventOffsetSeconds(ev, seg),
-                type: ev.type,
-              }))
+              .map((ev) => {
+                const timeSec = getEventOffsetSeconds(ev, seg)
+                const data = ev.data as Record<string, unknown> | undefined
+                const state = typeof data?.state === 'string' ? data.state : undefined
+                const endMillis = typeof data?.end_route_offset_millis === 'number'
+                  ? data.end_route_offset_millis
+                  : undefined
+                return {
+                  timeSec,
+                  type: ev.type,
+                  state,
+                  endTimeSec: endMillis !== undefined ? endMillis / 1000 : undefined,
+                }
+              })
           } catch {
             return []
           }
