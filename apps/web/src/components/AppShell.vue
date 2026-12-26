@@ -10,7 +10,9 @@ import {
   LogOut,
   Menu,
   Moon,
+  Navigation,
   Settings,
+  Shield,
   SlidersHorizontal,
   Sun,
   Terminal,
@@ -181,6 +183,26 @@ async function handleSignOut() {
         >
           <SlidersHorizontal class="h-4 w-4" />
           <span>Device</span>
+        </RouterLink>
+        <RouterLink
+          v-if="activeDongleId"
+          :to="`/devices/${activeDongleId}/navigation`"
+          class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+          active-class="bg-accent text-accent-foreground font-medium"
+          @click="mobileMenuOpen = false"
+        >
+          <Navigation class="h-4 w-4" />
+          <span>Navigation</span>
+        </RouterLink>
+        <RouterLink
+          v-if="me?.superuser"
+          to="/admin"
+          class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+          active-class="bg-accent text-accent-foreground font-medium"
+          @click="mobileMenuOpen = false"
+        >
+          <Shield class="h-4 w-4" />
+          <span>Admin</span>
         </RouterLink>
         <RouterLink
           to="/jwt"

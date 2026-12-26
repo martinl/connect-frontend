@@ -4,6 +4,7 @@ import {
   isSafeHttpUrl,
   isValidDongleId,
   isValidEmail,
+  isValidLatLng,
   looksLikeJwt,
   resolveApiBaseUrl,
   sanitizeRedirectPath,
@@ -73,5 +74,15 @@ describe('isAthenaOfflineQueued', () => {
   it('detects Athena offline sentinel string', () => {
     expect(isAthenaOfflineQueued('Device offline, message queued')).toBe(true)
     expect(isAthenaOfflineQueued({ ok: true })).toBe(false)
+  })
+})
+
+describe('isValidLatLng', () => {
+  it('validates coordinate bounds', () => {
+    expect(isValidLatLng(59.437, 24.7536)).toBe(true)
+    expect(isValidLatLng(-90, -180)).toBe(true)
+    expect(isValidLatLng(91, 0)).toBe(false)
+    expect(isValidLatLng(0, 181)).toBe(false)
+    expect(isValidLatLng(Number.NaN, 0)).toBe(false)
   })
 })
