@@ -131,6 +131,10 @@ onMounted(async () => {
   try {
     await import('maplibre-gl/dist/maplibre-gl.css')
     maplibre = await import('maplibre-gl')
+    const workerUrl = (await import('maplibre-gl/dist/maplibre-gl-worker.mjs?url')).default
+    if (typeof maplibre.setWorkerUrl === 'function') {
+      maplibre.setWorkerUrl(workerUrl)
+    }
 
     const initialCenter: [number, number] = props.coords.length
       ? [props.coords[0].lng, props.coords[0].lat]
