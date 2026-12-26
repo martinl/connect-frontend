@@ -43,16 +43,20 @@ function onError(seg: number) {
 
 <template>
   <div class="relative flex h-12 w-full overflow-hidden bg-zinc-950">
-    <template v-for="item in items" :key="item.seg">
+    <div
+      v-for="item in items"
+      :key="item.seg"
+      class="relative h-full min-w-0 flex-1 overflow-hidden border-r border-zinc-900/50 last:border-r-0"
+    >
       <img
         v-if="item.url && !brokenSegments.has(item.seg)"
         :src="item.url"
         loading="lazy"
         draggable="false"
         alt=""
-        class="h-full w-auto max-w-none flex-none"
+        class="h-full w-full object-cover object-left"
         @error="onError(item.seg)"
       />
-    </template>
+    </div>
   </div>
 </template>
