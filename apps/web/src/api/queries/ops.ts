@@ -9,7 +9,12 @@ import { useAuthStore } from '@/stores/auth'
 export type DeviceUser = components['schemas']['DeviceUser']
 
 export function getBootlogDownloadUrl(dongleId: string, file: string): string {
-  const url = `${apiBaseUrl}/connectdata/bootlog/${encodeURIComponent(dongleId)}/${encodeURIComponent(file)}`
+  const encodedPath = file
+    .split('/')
+    .filter((seg) => seg.length > 0 && seg !== '..')
+    .map(encodeURIComponent)
+    .join('/')
+  const url = `${apiBaseUrl}/connectdata/bootlog/${encodeURIComponent(dongleId)}/${encodedPath}`
   return isSafeHttpUrl(url, import.meta.env.DEV) ? url : ''
 }
 

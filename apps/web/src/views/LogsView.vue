@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Download, RefreshCw } from 'lucide-vue-next'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -12,6 +13,10 @@ import {
   useBootlogsQuery,
   useCloudlogsQuery,
 } from '@/api/queries/ops'
+import type { components } from '@/api/schema'
+import { formatRouteDateTime } from '@/lib/route'
+
+type Bootlog = components['schemas']['Bootlog']
 
 const route = useRoute()
 const router = useRouter()
@@ -39,10 +44,31 @@ const {
   refetch: refetchCloud,
 } = useCloudlogsQuery(dongleId)
 
+function basename(path: string): string {
+  const parts = path.split('/')
+  return parts[parts.length - 1] || path
+}
+
+function relativeBootPath(key: string): string {
+  const marker = '/boot/'
+  const idx = key.indexOf(marker)
+  return idx >= 0 ? key.slice(idx + marker.length) : basename(key)
+}
+
+function matchesSearch(item: Bootlog, q: string): boolean {
+  return (
+    item.raw_key.toLowerCase().includes(q) ||
+    (item.unlog_key?.toLowerCase().includes(q) ?? false) ||
+    item.kind.toLowerCase().includes(q) ||
+    (item.recorded_at?.toLowerCase().includes(q) ?? false) ||
+    item.created_at.toLowerCase().includes(q)
+  )
+}
+
 const filteredBootlogs = computed(() => {
   const q = search.value.trim().toLowerCase()
   const list = bootlogs.value ?? []
-  return q ? list.filter((f) => f.toLowerCase().includes(q)) : list
+  return q ? list.filter((item) => matchesSearch(item, q)) : list
 })
 
 const formattedCloudlogs = computed(() => {
@@ -104,7 +130,7 @@ function setTab(next: 'bootlogs' | 'cloudlogs') {
 
     <Input
       v-model="search"
-      :placeholder="tab === 'bootlogs' ? 'Search bootlog filenames…' : 'Filter cloudlog lines…'"
+      :placeholder="tab === 'bootlogs' ? 'Search bootlogs…' : 'Filter cloudlog lines…'"
       class="max-w-sm"
       aria-label="Search logs"
     />
@@ -129,26 +155,51 @@ function setTab(next: 'bootlogs' | 'cloudlogs') {
       <Card v-else>
         <CardContent class="divide-y p-0">
           <div
-            v-for="file in filteredBootlogs"
-            :key="file"
-            class="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+            v-for="item in filteredBootlogs"
+            :key="item.id"
+            class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"
           >
-            <span class="truncate font-mono text-xs">{{ file }}</span>
-            <Button
-              v-if="getBootlogDownloadUrl(dongleId, file)"
-              as-child
-              variant="ghost"
-              size="sm"
-            >
-              <a
-                :href="getBootlogDownloadUrl(dongleId, file)"
-                target="_blank"
-                rel="noopener noreferrer"
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <p class="truncate font-mono text-xs">{{ basename(item.raw_key) }}</p>
+                <Badge variant="outline" class="text-[10px] capitalize">{{ item.kind }}</Badge>
+              </div>
+              <p class="text-[11px] text-muted-foreground tabular-nums">
+                {{ formatRouteDateTime(item.recorded_at || item.created_at) }}
+              </p>
+            </div>
+            <div class="flex items-center gap-1">
+              <Button
+                v-if="item.unlog_key && getBootlogDownloadUrl(dongleId, relativeBootPath(item.unlog_key))"
+                as-child
+                variant="ghost"
+                size="sm"
               >
-                <Download class="h-4 w-4" />
-                <span>Download</span>
-              </a>
-            </Button>
+                <a
+                  :href="getBootlogDownloadUrl(dongleId, relativeBootPath(item.unlog_key))"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Download class="h-4 w-4" />
+                  <span>Unlog</span>
+                </a>
+              </Button>
+              <Button
+                v-if="getBootlogDownloadUrl(dongleId, relativeBootPath(item.raw_key))"
+                as-child
+                variant="ghost"
+                size="sm"
+              >
+                <a
+                  :href="getBootlogDownloadUrl(dongleId, relativeBootPath(item.raw_key))"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Download class="h-4 w-4" />
+                  <span>Raw</span>
+                </a>
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
