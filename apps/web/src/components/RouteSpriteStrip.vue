@@ -46,15 +46,23 @@ function onError(seg: number) {
     <div
       v-for="item in items"
       :key="item.seg"
-      class="relative h-full min-w-0 flex-1 overflow-hidden border-r border-zinc-900/50 last:border-r-0"
+      class="relative h-full min-w-0 flex-1 overflow-hidden border-r border-zinc-900/40 bg-zinc-950 bg-left bg-repeat-x last:border-r-0"
+      :style="
+        item.url && !brokenSegments.has(item.seg)
+          ? {
+            backgroundImage: `url(${item.url})`,
+            backgroundSize: 'auto 100%',
+          }
+          : undefined
+      "
     >
+      <!-- Hidden img only to trigger @error cleanly if a segment sprite is missing -->
       <img
         v-if="item.url && !brokenSegments.has(item.seg)"
         :src="item.url"
         loading="lazy"
-        draggable="false"
         alt=""
-        class="h-full w-full object-cover object-left"
+        class="pointer-events-none h-0 w-0 opacity-0"
         @error="onError(item.seg)"
       />
     </div>
