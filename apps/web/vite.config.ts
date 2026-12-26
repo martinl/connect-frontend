@@ -40,8 +40,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // SEC-ASVS-8.1: Cache app shell static assets only — never cache authenticated API, GPS, or media responses.
+        // SEC-ASVS-8.1: Cache app shell static assets only — never cache runtime config, API, GPS, or media responses.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        globIgnores: ['**/config.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/v1\//, /^\/v2\//, /^\/auth\//, /^\/connectdata\//],
       },

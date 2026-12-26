@@ -1,9 +1,10 @@
 import createClient, { type Middleware } from 'openapi-fetch'
 import type { paths } from './schema'
+import { getRuntimeConfig } from '@/lib/runtime-config'
 import { resolveApiBaseUrl } from '@/lib/validation'
 
 export const apiBaseUrl = resolveApiBaseUrl(
-  import.meta.env.VITE_API_BASE_URL,
+  getRuntimeConfig().apiBaseUrl,
   import.meta.env.DEV,
 )
 
