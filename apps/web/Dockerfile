@@ -15,9 +15,20 @@ ENV VITE_ALLOW_DEV_JWT=false
 
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
-USER 101
+FROM nginx/nginx-unprivileged:1.30-alpine AS runtime
+USER 0
+ARG CACHE_BUST=dev
+RUN : "${CACHE_BUST}" && apk upgrade -U --no-cache \
+  && rm -rf /usr/share/nginx/html/* \
+  && chown -R 101:101 /usr/share/nginx/html
+
+COPY --chown=101:101 nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build --chown=101:101 /app/dist /usr/share/nginx/html
+
+USER 101:101
 EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+
 CMD ["nginx", "-g", "daemon off;"]
