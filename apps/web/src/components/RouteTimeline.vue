@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import type { TimelineEvent } from '@/api/queries/routes'
 import { formatPlaybackTime, getSegmentDataUrl } from '@/lib/route'
 
@@ -17,12 +17,27 @@ const emit = defineEmits<{
 
 const barEl = ref<HTMLElement | null>(null)
 const hoverRatio = ref<number | null>(null)
-const spriteError = ref(false)
+const brokenSegments = reactive(new Set<number>())
 
 const safeDuration = computed(() => Math.max(1, props.durationSec))
 const progressPct = computed(() =>
   Math.max(0, Math.min(100, (props.currentTimeSec / safeDuration.value) * 100)),
 )
+
+const segmentCount = computed(() => Math.max(1, Math.ceil(safeDuration.value / 60)))
+
+const filmstripSegments = computed(() => {
+  const count = Math.min(segmentCount.value, 60)
+  const step = Math.max(1, Math.ceil(segmentCount.value / count))
+  const list: { seg: number; url: string }[] = []
+  for (let seg = 0; seg < segmentCount.value; seg += step) {
+    list.push({
+      seg,
+      url: getSegmentDataUrl(props.dongleId, props.routeId, seg, 'sprite.jpg'),
+    })
+  }
+  return list
+})
 
 const hoverTimeSec = computed(() =>
   hoverRatio.value === null ? 0 : hoverRatio.value * safeDuration.value,
@@ -48,10 +63,10 @@ interface StateSpan {
 
 function stateSpanColor(state: string): string {
   const s = state.toLowerCase()
-  if (s === 'enabled' || s === 'engaged') return 'bg-emerald-500/80'
-  if (s === 'overriding' || s === 'user_flag') return 'bg-sky-500/80'
-  if (s === 'preenabled' || s === 'pre_enabled') return 'bg-teal-400/75'
-  if (s === 'softdisabling' || s === 'soft_disabling') return 'bg-amber-400/85'
+  if (s === 'enabled' || s === 'engaged') return 'bg-emerald-500/85'
+  if (s === 'overriding' || s === 'user_flag') return 'bg-sky-500/85'
+  if (s === 'preenabled' || s === 'pre_enabled') return 'bg-teal-400/80'
+  if (s === 'softdisabling' || s === 'soft_disabling') return 'bg-amber-400/90'
   return ''
 }
 
@@ -96,11 +111,7 @@ function ratioFromPointer(e: PointerEvent | MouseEvent): number {
 }
 
 function onPointerMove(e: PointerEvent) {
-  const nextRatio = ratioFromPointer(e)
-  if (Math.floor((nextRatio * safeDuration.value) / 60) !== hoverSegment.value) {
-    spriteError.value = false
-  }
-  hoverRatio.value = nextRatio
+  hoverRatio.value = ratioFromPointer(e)
 }
 
 function onPointerLeave() {
@@ -109,6 +120,10 @@ function onPointerLeave() {
 
 function onClick(e: MouseEvent) {
   emit('seek', ratioFromPointer(e) * safeDuration.value)
+}
+
+function markBroken(seg: number) {
+  brokenSegments.add(seg)
 }
 </script>
 
@@ -122,26 +137,38 @@ function onClick(e: MouseEvent) {
       :aria-valuemin="0"
       :aria-valuemax="Math.round(safeDuration)"
       :aria-valuenow="Math.round(currentTimeSec)"
-      class="relative flex h-11 cursor-pointer items-center select-none"
+      class="relative cursor-pointer select-none"
       @pointermove="onPointerMove"
       @pointerleave="onPointerLeave"
       @click="onClick"
     >
-      <!-- Track -->
-      <div class="relative h-3 w-full overflow-hidden rounded-full bg-secondary">
-        <!-- Engaged / state spans -->
+      <!-- Thumbnail filmstrip bar (commaai/connect style) -->
+      <div class="relative flex h-12 w-full overflow-hidden rounded-t-md border border-b-0 bg-zinc-950">
+        <div
+          v-for="item in filmstripSegments"
+          :key="item.seg"
+          class="relative h-full min-w-0 flex-1 overflow-hidden border-r border-zinc-900/60 last:border-r-0"
+        >
+          <img
+            v-if="item.url && !brokenSegments.has(item.seg)"
+            :src="item.url"
+            crossorigin="use-credentials"
+            loading="lazy"
+            alt=""
+            class="h-full w-full object-cover object-left"
+            @error="markBroken(item.seg)"
+          />
+        </div>
+      </div>
+
+      <!-- Engaged / state span bar -->
+      <div class="relative h-2.5 w-full overflow-hidden rounded-b-md border border-t-0 bg-secondary">
         <div
           v-for="(span, idx) in stateSpans"
           :key="`span-${idx}`"
           :title="span.label"
           :class="['absolute top-0 h-full', span.colorClass]"
           :style="{ left: `${span.startPct}%`, width: `${span.widthPct}%` }"
-        />
-
-        <!-- Playback progress overlay -->
-        <div
-          class="pointer-events-none absolute top-0 left-0 h-full bg-foreground/25 transition-[width] duration-75"
-          :style="{ width: `${progressPct}%` }"
         />
 
         <!-- Alert / other point event markers -->
@@ -160,20 +187,20 @@ function onClick(e: MouseEvent) {
         />
       </div>
 
-      <!-- Thumb -->
+      <!-- Playback cursor line across filmstrip + state bar -->
       <div
-        class="pointer-events-none absolute h-4 w-4 -translate-x-1/2 rounded-full border-2 border-background bg-primary shadow"
+        class="pointer-events-none absolute top-0 bottom-0 z-10 w-0.5 -translate-x-1/2 bg-white shadow"
         :style="{ left: `${progressPct}%` }"
       />
 
-      <!-- Sprite hover preview (uses <img> with credentials so HttpOnly cookie is sent) -->
+      <!-- Sprite hover preview -->
       <div
         v-if="hoverRatio !== null"
-        class="pointer-events-none absolute bottom-12 z-20 -translate-x-1/2 overflow-hidden rounded-md border bg-card shadow-lg"
+        class="pointer-events-none absolute bottom-16 z-20 -translate-x-1/2 overflow-hidden rounded-md border bg-card shadow-lg"
         :style="{ left: `${Math.max(10, Math.min(90, hoverRatio * 100))}%` }"
       >
         <div
-          v-if="hoverSpriteUrl && !spriteError"
+          v-if="hoverSpriteUrl && !brokenSegments.has(hoverSegment)"
           class="relative h-16 w-28 overflow-hidden bg-black"
         >
           <img
@@ -185,7 +212,7 @@ function onClick(e: MouseEvent) {
               width: '1200%',
               transform: `translateX(-${(hoverFrameIndex / 12) * 100}%)`,
             }"
-            @error="spriteError = true"
+            @error="markBroken(hoverSegment)"
           />
         </div>
         <div class="px-2 py-1 text-center font-mono text-[11px] text-foreground tabular-nums">
