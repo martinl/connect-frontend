@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import RouteSpriteStrip from '@/components/RouteSpriteStrip.vue'
 import type { TimelineEvent } from '@/api/queries/routes'
 import { formatPlaybackTime, getSegmentDataUrl } from '@/lib/route'
 
@@ -25,19 +26,6 @@ const progressPct = computed(() =>
 )
 
 const segmentCount = computed(() => Math.max(1, Math.ceil(safeDuration.value / 60)))
-
-const filmstripSegments = computed(() => {
-  const count = Math.min(segmentCount.value, 60)
-  const step = Math.max(1, Math.ceil(segmentCount.value / count))
-  const list: { seg: number; url: string }[] = []
-  for (let seg = 0; seg < segmentCount.value; seg += step) {
-    list.push({
-      seg,
-      url: getSegmentDataUrl(props.dongleId, props.routeId, seg, 'sprite.jpg'),
-    })
-  }
-  return list
-})
 
 const hoverTimeSec = computed(() =>
   hoverRatio.value === null ? 0 : hoverRatio.value * safeDuration.value,
@@ -142,23 +130,15 @@ function markBroken(seg: number) {
       @pointerleave="onPointerLeave"
       @click="onClick"
     >
-      <!-- Thumbnail filmstrip bar (commaai/connect style) -->
-      <div class="relative flex h-12 w-full overflow-hidden rounded-t-md border border-b-0 bg-zinc-950">
-        <div
-          v-for="item in filmstripSegments"
-          :key="item.seg"
-          class="relative h-full min-w-0 flex-1 overflow-hidden border-r border-zinc-900/60 last:border-r-0"
-        >
-          <img
-            v-if="item.url && !brokenSegments.has(item.seg)"
-            :src="item.url"
-            crossorigin="use-credentials"
-            loading="lazy"
-            alt=""
-            class="h-full w-full object-cover object-left"
-            @error="markBroken(item.seg)"
-          />
-        </div>
+      <!-- Thumbnail sprite strip (matches openpilot-frontend) -->
+      <div class="overflow-hidden rounded-t-md border border-b-0">
+        <RouteSpriteStrip
+          :dongle-id="dongleId"
+          :route-id="routeId"
+          :segment-count="segmentCount"
+          :max-segments="60"
+          @segment-error="markBroken"
+        />
       </div>
 
       <!-- Engaged / state span bar -->
@@ -187,7 +167,7 @@ function markBroken(seg: number) {
         />
       </div>
 
-      <!-- Playback cursor line across filmstrip + state bar -->
+      <!-- Playback cursor line across sprite strip + state bar -->
       <div
         class="pointer-events-none absolute top-0 bottom-0 z-10 w-0.5 -translate-x-1/2 bg-white shadow"
         :style="{ left: `${progressPct}%` }"
@@ -205,7 +185,6 @@ function markBroken(seg: number) {
         >
           <img
             :src="hoverSpriteUrl"
-            crossorigin="use-credentials"
             alt=""
             class="absolute top-0 left-0 h-full max-w-none"
             :style="{
