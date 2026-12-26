@@ -75,7 +75,7 @@ async function handleDevJwtSubmit() {
                 v-model="jwtInput"
                 type="password"
                 autocomplete="off"
-                placeholder="Paste JWT from connect-test.muuga.casa/jwt"
+                placeholder="Paste JWT from connect.example.com/jwt"
                 class="font-mono text-xs"
               />
             </div>
