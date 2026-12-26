@@ -2,10 +2,9 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { apiBaseUrl, apiClient } from '@/api/client'
-import { looksLikeJwt } from '@/lib/validation'
+import { looksLikeJwt, sanitizeRedirectPath } from '@/lib/validation'
 
 const SESSION_KEY_TOKEN = 'connect.auth.token'
-const SESSION_KEY_OAUTH_STATE = 'connect.auth.oauth_state'
 
 function readStoredToken(): string | null {
   try {
@@ -29,8 +28,13 @@ function writeStoredToken(token: string | null): void {
 }
 
 export const useAuthStore = defineStore('auth', () => {
+  // Optional dev-only pasted JWT fallback; browser sessions use HttpOnly cookies
   const token = ref<string | null>(readStoredToken())
-  const isAuthenticated = computed(() => Boolean(token.value))
+  const sessionActive = ref(false)
+  const sessionChecked = ref(false)
+  let pendingCheck: Promise<boolean> | null = null
+
+  const isAuthenticated = computed(() => sessionActive.value || Boolean(token.value))
   const queryClient = useQueryClient()
 
   function setToken(next: string | null): void {
@@ -44,33 +48,49 @@ export const useAuthStore = defineStore('auth', () => {
 
   function clearSession(): void {
     token.value = null
+    sessionActive.value = false
     writeStoredToken(null)
     queryClient.clear()
   }
 
-  /** Build GitHub OAuth URL via backend redirect endpoint with a CSPRNG state nonce. */
-  function startOAuthLogin(): void {
-    const nonceBytes = new Uint8Array(16)
-    window.crypto.getRandomValues(nonceBytes)
-    const state = Array.from(nonceBytes, (b) => b.toString(16).padStart(2, '0')).join('')
-    try {
-      window.sessionStorage.setItem(SESSION_KEY_OAUTH_STATE, state)
-    } catch {
-      // Ignore storage errors
-    }
-    const url = new URL('/v2/auth/h/redirect', apiBaseUrl)
-    url.searchParams.set('state', state)
-    window.location.assign(url.toString())
+  /** Check active HttpOnly cookie session (or dev JWT) once via GET /v1/me. */
+  async function checkSession(force = false): Promise<boolean> {
+    if (sessionChecked.value && !force) return isAuthenticated.value
+    if (pendingCheck && !force) return pendingCheck
+
+    pendingCheck = (async () => {
+      try {
+        const { data, error } = await apiClient.GET('/v1/me')
+        if (!error && data) {
+          sessionActive.value = true
+          return true
+        }
+        sessionActive.value = false
+        if (token.value) {
+          token.value = null
+          writeStoredToken(null)
+        }
+        return false
+      } catch {
+        sessionActive.value = false
+        return false
+      } finally {
+        sessionChecked.value = true
+        pendingCheck = null
+      }
+    })()
+
+    return pendingCheck
   }
 
-  function consumeOAuthState(): string | null {
-    try {
-      const value = window.sessionStorage.getItem(SESSION_KEY_OAUTH_STATE)
-      window.sessionStorage.removeItem(SESSION_KEY_OAUTH_STATE)
-      return value
-    } catch {
-      return null
+  /** Initiate backend-owned GitHub OAuth + PKCE S256 login flow. */
+  function startOAuthLogin(returnTo?: string): void {
+    const safeReturnTo = sanitizeRedirectPath(returnTo, '/')
+    const url = new URL('/v2/auth/h/login', apiBaseUrl)
+    if (safeReturnTo !== '/') {
+      url.searchParams.set('return_to', safeReturnTo)
     }
+    window.location.assign(url.toString())
   }
 
   async function verifyAndStoreJwt(candidate: string): Promise<void> {
@@ -86,6 +106,8 @@ export const useAuthStore = defineStore('auth', () => {
         setToken(previous)
         throw new Error('Token was rejected by the server.')
       }
+      sessionActive.value = true
+      sessionChecked.value = true
       queryClient.clear()
     } catch (err) {
       setToken(previous)
@@ -95,23 +117,24 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function logout(): Promise<void> {
     try {
-      if (token.value) {
-        await apiClient.POST('/auth/logout')
-      }
+      await apiClient.POST('/auth/logout')
     } catch {
       // SEC-ASVS-3.3: Always clear local session even if logout API fails
     } finally {
       clearSession()
+      sessionChecked.value = true
     }
   }
 
   return {
     token,
+    sessionActive,
+    sessionChecked,
     isAuthenticated,
     setToken,
     clearSession,
+    checkSession,
     startOAuthLogin,
-    consumeOAuthState,
     verifyAndStoreJwt,
     logout,
   }

@@ -62,8 +62,11 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const auth = useAuthStore()
+  if (!auth.sessionChecked) {
+    await auth.checkSession()
+  }
   if (to.meta.public) {
     if (to.name === 'login' && auth.isAuthenticated) {
       return sanitizeRedirectPath(to.query.redirect, '/')
