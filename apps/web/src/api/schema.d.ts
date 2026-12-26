@@ -1590,7 +1590,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Download raw bootlog file */
+        /**
+         * Download raw bootlog file
+         * @description Downloads a top-level raw bootlog file (e.g. 00000069--0b1011f343.zst). For decoded .unlog files, use /connectdata/bootlog/{dongleId}/derived/{file}.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -1598,6 +1601,7 @@ export interface paths {
                 path: {
                     /** @description 16-character device dongle ID */
                     dongleId: string;
+                    /** @description Top-level bootlog filename (e.g. 00000069--0b1011f343.zst) */
                     file: string;
                 };
                 cookie?: never;
@@ -1605,6 +1609,55 @@ export interface paths {
             requestBody?: never;
             responses: {
                 /** @description Bootlog stream */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Partial content */
+                206: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connectdata/bootlog/{dongleId}/derived/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download derived bootlog (.unlog)
+         * @description Downloads a worker-decoded .unlog bootlog file (e.g. 00000069--0b1011f343.unlog).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 16-character device dongle ID */
+                    dongleId: string;
+                    /** @description Derived .unlog filename (e.g. 00000069--0b1011f343.unlog) */
+                    file: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Decoded bootlog text stream */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -2056,6 +2109,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Bootlog: {
+            /**
+             * Format: int64
+             * @example 4
+             */
+            id: number;
+            /** @example ad00553660e74b16 */
+            dongle_id: string;
+            /** @enum {string} */
+            kind: "boot" | "crash";
+            /** @example devices/ad00553660e74b16/boot/00000069--0b1011f343.zst */
+            raw_key: string;
+            /** @example devices/ad00553660e74b16/boot/derived/00000069--0b1011f343.unlog */
+            unlog_key?: string | null;
+            /** Format: date-time */
+            recorded_at?: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
         Profile: {
             /**
              * Format: email
@@ -2935,13 +3007,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description JSON array of URLs to boot log files. Files are available at each URL for one hour from the time of the request. */
+            /** @description JSON array of boot/crash log metadata objects */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": string[];
+                    "application/json": components["schemas"]["Bootlog"][];
                 };
             };
         };
