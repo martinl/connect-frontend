@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { UnitSystem } from '@/lib/format'
+import { getRuntimeConfig } from '@/lib/runtime-config'
 
 export type ThemeMode = 'dark' | 'light'
 
@@ -42,9 +43,8 @@ export const usePreferencesStore = defineStore('preferences', () => {
   const isDark = computed(() => theme.value === 'dark')
 
   const mapStyleUrl = computed(() => {
-    const darkUrl = import.meta.env.VITE_MAP_STYLE_DARK_URL || 'https://tiles.openfreemap.org/styles/dark'
-    const lightUrl = import.meta.env.VITE_MAP_STYLE_LIGHT_URL || 'https://tiles.openfreemap.org/styles/positron'
-    return theme.value === 'dark' ? darkUrl : lightUrl
+    const cfg = getRuntimeConfig()
+    return theme.value === 'dark' ? cfg.mapStyleDarkUrl : cfg.mapStyleLightUrl
   })
 
   function setUnits(next: UnitSystem): void {
