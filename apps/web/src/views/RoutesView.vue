@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import RouteSpriteStrip from '@/components/RouteSpriteStrip.vue'
 import { useDevicesQuery } from '@/api/queries/account'
 import {
   usePreserveRouteMutation,
@@ -184,7 +185,7 @@ function retry() {
       <Card
         v-for="item in displayedRoutes"
         :key="item.fullname"
-        class="cursor-pointer transition-colors hover:border-foreground/30 hover:bg-accent/30"
+        class="cursor-pointer overflow-hidden transition-colors hover:border-foreground/30 hover:bg-accent/30"
         @click="openRoute(item.fullname)"
       >
         <CardContent class="flex flex-wrap items-center justify-between gap-4 p-4">
@@ -234,6 +235,14 @@ function retry() {
             </Button>
           </div>
         </CardContent>
+        <RouteSpriteStrip
+          v-if="parseRouteName(item.fullname)"
+          :dongle-id="parseRouteName(item.fullname)!.dongleId"
+          :route-id="parseRouteName(item.fullname)!.routeId"
+          :segment-count="Math.max(1, Math.ceil(getRouteDurationSeconds(item) / 60))"
+          :max-segments="24"
+          class="border-t"
+        />
       </Card>
     </div>
   </div>
