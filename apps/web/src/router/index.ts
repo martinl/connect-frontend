@@ -42,6 +42,26 @@ const router = createRouter({
           component: () => import('@/views/RouteDetailView.vue'),
         },
         {
+          path: 'devices/:dongleId/routes/:routeId/qlog',
+          name: 'route-qlog',
+          component: () => import('@/views/QlogView.vue'),
+        },
+        {
+          path: 'devices/:dongleId/logs',
+          name: 'device-logs',
+          component: () => import('@/views/LogsView.vue'),
+        },
+        {
+          path: 'devices/:dongleId/athena',
+          name: 'device-athena',
+          component: () => import('@/views/AthenaView.vue'),
+        },
+        {
+          path: 'devices/:dongleId/manage',
+          name: 'device-manage',
+          component: () => import('@/views/DeviceManageView.vue'),
+        },
+        {
           path: 'settings',
           name: 'settings',
           component: () => import('@/views/SettingsView.vue'),

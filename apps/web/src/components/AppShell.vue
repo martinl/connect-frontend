@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Car,
+  FileText,
   Film,
   KeyRound,
   LayoutDashboard,
@@ -10,7 +11,9 @@ import {
   Menu,
   Moon,
   Settings,
+  SlidersHorizontal,
   Sun,
+  Terminal,
   X,
 } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
@@ -148,6 +151,36 @@ async function handleSignOut() {
         >
           <Film class="h-4 w-4" />
           <span>Drives</span>
+        </RouterLink>
+        <RouterLink
+          v-if="activeDongleId"
+          :to="`/devices/${activeDongleId}/logs`"
+          class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+          active-class="bg-accent text-accent-foreground font-medium"
+          @click="mobileMenuOpen = false"
+        >
+          <FileText class="h-4 w-4" />
+          <span>Logs</span>
+        </RouterLink>
+        <RouterLink
+          v-if="activeDongleId"
+          :to="`/devices/${activeDongleId}/athena`"
+          class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+          active-class="bg-accent text-accent-foreground font-medium"
+          @click="mobileMenuOpen = false"
+        >
+          <Terminal class="h-4 w-4" />
+          <span>Athena</span>
+        </RouterLink>
+        <RouterLink
+          v-if="activeDongleId"
+          :to="`/devices/${activeDongleId}/manage`"
+          class="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+          active-class="bg-accent text-accent-foreground font-medium"
+          @click="mobileMenuOpen = false"
+        >
+          <SlidersHorizontal class="h-4 w-4" />
+          <span>Device</span>
         </RouterLink>
         <RouterLink
           to="/jwt"

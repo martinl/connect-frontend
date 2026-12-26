@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  isAthenaOfflineQueued,
   isSafeHttpUrl,
   isValidDongleId,
+  isValidEmail,
   looksLikeJwt,
   resolveApiBaseUrl,
   sanitizeRedirectPath,
@@ -57,5 +59,19 @@ describe('looksLikeJwt', () => {
     expect(looksLikeJwt('aaa.bbb.ccc')).toBe(true)
     expect(looksLikeJwt('not-a-jwt')).toBe(false)
     expect(looksLikeJwt('')).toBe(false)
+  })
+})
+
+describe('isValidEmail', () => {
+  it('validates basic email shape', () => {
+    expect(isValidEmail('driver@example.com')).toBe(true)
+    expect(isValidEmail('not-an-email')).toBe(false)
+  })
+})
+
+describe('isAthenaOfflineQueued', () => {
+  it('detects Athena offline sentinel string', () => {
+    expect(isAthenaOfflineQueued('Device offline, message queued')).toBe(true)
+    expect(isAthenaOfflineQueued({ ok: true })).toBe(false)
   })
 })

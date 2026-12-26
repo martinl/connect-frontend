@@ -42,11 +42,11 @@ export function formatDurationMinutes(minutes: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}m`
 }
 
-/** Device considered online if last_athena_ping (unix seconds) is within 5 minutes. */
+/** Device considered online if last_athena_ping (unix seconds) is within 120 seconds. */
 export function isDeviceOnline(lastAthenaPingSec: number | null | undefined, nowMs = Date.now()): boolean {
   if (!lastAthenaPingSec || !Number.isFinite(lastAthenaPingSec)) return false
   const pingMs = lastAthenaPingSec > 1e12 ? lastAthenaPingSec : lastAthenaPingSec * 1000
-  return nowMs - pingMs < 5 * 60 * 1000
+  return nowMs - pingMs < 120 * 1000
 }
 
 export function formatRelativeTime(unixTimestamp: number | null | undefined, nowMs = Date.now()): string {

@@ -38,6 +38,7 @@ export function useDeviceLocationQuery(dongleId: MaybeRefOrGetter<string | null 
       })
       if (error || !data) throw new Error('Failed to load device location')
       if ('error' in data) return null
+      if (!Number.isFinite(data.lat) || !Number.isFinite(data.lng)) return null
       return data
     },
   })

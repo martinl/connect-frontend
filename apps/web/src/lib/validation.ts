@@ -4,6 +4,7 @@
 
 const DONGLE_ID_RE = /^[a-zA-Z0-9]{16}$/
 const JWT_SHAPE_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
  * SEC-ASVS-12.1: Validate post-login redirect targets to prevent open redirects.
@@ -55,4 +56,12 @@ export function isValidDongleId(value: string): boolean {
 
 export function looksLikeJwt(value: string): boolean {
   return JWT_SHAPE_RE.test(value.trim())
+}
+
+export function isValidEmail(value: string): boolean {
+  return EMAIL_RE.test(value.trim())
+}
+
+export function isAthenaOfflineQueued(result: unknown): boolean {
+  return result === 'Device offline, message queued'
 }
