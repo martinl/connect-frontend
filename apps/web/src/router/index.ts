@@ -1,0 +1,70 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { sanitizeRedirectPath } from '@/lib/validation'
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/views/LoginView.vue'),
+      meta: { public: true },
+    },
+    {
+      path: '/auth/callback',
+      name: 'auth-callback',
+      component: () => import('@/views/AuthCallbackView.vue'),
+      meta: { public: true },
+    },
+    {
+      path: '/',
+      component: () => import('@/components/AppShell.vue'),
+      children: [
+        {
+          path: '',
+          name: 'dashboard',
+          component: () => import('@/views/DashboardView.vue'),
+        },
+        {
+          path: 'devices/:dongleId',
+          name: 'device-dashboard',
+          component: () => import('@/views/DashboardView.vue'),
+        },
+        {
+          path: 'settings',
+          name: 'settings',
+          component: () => import('@/views/SettingsView.vue'),
+        },
+        {
+          path: 'jwt',
+          name: 'jwt',
+          component: () => import('@/views/JwtView.vue'),
+        },
+      ],
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/views/NotFoundView.vue'),
+      meta: { public: true },
+    },
+  ],
+})
+
+router.beforeEach((to) => {
+  const auth = useAuthStore()
+  if (to.meta.public) {
+    if (to.name === 'login' && auth.isAuthenticated) {
+      return sanitizeRedirectPath(to.query.redirect, '/')
+    }
+    return true
+  }
+  if (!auth.isAuthenticated) {
+    const redirect = sanitizeRedirectPath(to.fullPath, '/')
+    return { name: 'login', query: redirect !== '/' ? { redirect } : undefined }
+  }
+  return true
+})
+
+export default router
