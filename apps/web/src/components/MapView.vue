@@ -25,19 +25,29 @@ const emit = defineEmits<{
 
 const prefs = usePreferencesStore()
 const containerEl = ref<HTMLElement | null>(null)
-const mapReady = ref(false)
+const styleReady = ref(false)
 const loadError = ref<string | null>(null)
 
 let maplibre: typeof import('maplibre-gl') | null = null
 let map: MapLibreMap | null = null
 let pinMarker: Marker | null = null
 let cursorMarker: Marker | null = null
+let hasFitBounds = false
 
 const ROUTE_SOURCE_ID = 'connect-route-line'
 const ROUTE_LAYER_ID = 'connect-route-line-layer'
 
+function fitRouteBounds() {
+  if (!map || !maplibre || props.coords.length < 2) return
+  const lineCoords = props.coords.map((p) => [p.lng, p.lat] as [number, number])
+  const bounds = new maplibre.LngLatBounds(lineCoords[0], lineCoords[0])
+  for (const c of lineCoords) bounds.extend(c)
+  map.fitBounds(bounds, { padding: 40, maxZoom: 15, duration: 0 })
+  hasFitBounds = true
+}
+
 function syncRouteLayer() {
-  if (!map || !map.isStyleLoaded()) return
+  if (!map || !styleReady.value) return
   const lineCoords = props.coords.map((p) => [p.lng, p.lat] as [number, number])
   const geojson = {
     type: 'Feature' as const,
@@ -66,10 +76,8 @@ function syncRouteLayer() {
     })
   }
 
-  if (lineCoords.length > 1 && maplibre) {
-    const bounds = new maplibre.LngLatBounds(lineCoords[0], lineCoords[0])
-    for (const c of lineCoords) bounds.extend(c)
-    map.fitBounds(bounds, { padding: 40, maxZoom: 15, duration: 0 })
+  if (lineCoords.length > 1 && !hasFitBounds) {
+    fitRouteBounds()
   }
 }
 
@@ -134,18 +142,19 @@ onMounted(async () => {
       container: containerEl.value,
       style: prefs.mapStyleUrl,
       center: initialCenter,
-      zoom: props.center && !props.coords.length ? 13 : 2,
+      zoom: props.center && !props.coords.length ? 13 : props.coords.length ? 12 : 2,
       interactive: props.interactive,
       attributionControl: { compact: true },
     })
 
     map.addControl(new maplibre.NavigationControl({ showCompass: false }), 'top-right')
     map.on('style.load', () => {
+      styleReady.value = true
       syncRouteLayer()
       syncMarkers()
     })
     map.on('load', () => {
-      mapReady.value = true
+      styleReady.value = true
       syncRouteLayer()
       syncMarkers()
     })
@@ -159,6 +168,7 @@ watch(
   () => prefs.mapStyleUrl,
   (nextStyle) => {
     if (map) {
+      styleReady.value = false
       map.setStyle(nextStyle)
     }
   },
@@ -167,6 +177,8 @@ watch(
 watch(
   () => props.coords,
   () => {
+    hasFitBounds = false
+    fitRouteBounds()
     syncRouteLayer()
     syncMarkers()
   },

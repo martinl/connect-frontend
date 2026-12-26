@@ -34,16 +34,56 @@ const hoverSpriteUrl = computed(() =>
   getSegmentDataUrl(props.dongleId, props.routeId, hoverSegment.value, 'sprite.jpg'),
 )
 
-const hoverFrameOffsetPct = computed(() => {
+const hoverFrameIndex = computed(() => {
   const secInSeg = hoverTimeSec.value % 60
-  const frameIndex = Math.min(11, Math.floor(secInSeg / 5))
-  return (frameIndex / 11) * 100
+  return Math.min(11, Math.floor(secInSeg / 5))
 })
+
+interface StateSpan {
+  startPct: number
+  widthPct: number
+  colorClass: string
+  label: string
+}
+
+function stateSpanColor(state: string): string {
+  const s = state.toLowerCase()
+  if (s === 'enabled' || s === 'engaged') return 'bg-emerald-500/80'
+  if (s === 'overriding' || s === 'user_flag') return 'bg-sky-500/80'
+  if (s === 'preenabled' || s === 'pre_enabled') return 'bg-teal-400/75'
+  if (s === 'softdisabling' || s === 'soft_disabling') return 'bg-amber-400/85'
+  return ''
+}
+
+const stateSpans = computed<StateSpan[]>(() => {
+  const list = (props.events ?? []).filter(
+    (ev) => ev.type.toLowerCase() === 'state' || ev.type.toLowerCase().includes('engage'),
+  )
+  const spans: StateSpan[] = []
+  for (let i = 0; i < list.length; i++) {
+    const ev = list[i]
+    const stateName = ev.state ?? (ev.type.toLowerCase().includes('disengage') ? 'disabled' : 'enabled')
+    const colorClass = stateSpanColor(stateName)
+    if (!colorClass) continue
+    const startSec = Math.max(0, ev.timeSec)
+    const nextStart = i + 1 < list.length ? list[i + 1].timeSec : safeDuration.value
+    const endSec = Math.min(safeDuration.value, Math.max(startSec, ev.endTimeSec ?? nextStart))
+    const startPct = (startSec / safeDuration.value) * 100
+    const widthPct = Math.max(0.4, ((endSec - startSec) / safeDuration.value) * 100)
+    spans.push({ startPct, widthPct, colorClass, label: stateName })
+  }
+  return spans
+})
+
+const pointEvents = computed(() =>
+  (props.events ?? []).filter(
+    (ev) => ev.type.toLowerCase() !== 'state' && !ev.type.toLowerCase().includes('engage'),
+  ),
+)
 
 function eventColor(type: string): string {
   const t = type.toLowerCase()
-  if (t.includes('alert') || t.includes('warning') || t.includes('disengage')) return 'bg-amber-400'
-  if (t.includes('engage') || t.includes('state')) return 'bg-emerald-400'
+  if (t.includes('alert') || t.includes('warning')) return 'bg-amber-400'
   return 'bg-sky-400'
 }
 
@@ -56,8 +96,11 @@ function ratioFromPointer(e: PointerEvent | MouseEvent): number {
 }
 
 function onPointerMove(e: PointerEvent) {
-  spriteError.value = false
-  hoverRatio.value = ratioFromPointer(e)
+  const nextRatio = ratioFromPointer(e)
+  if (Math.floor((nextRatio * safeDuration.value) / 60) !== hoverSegment.value) {
+    spriteError.value = false
+  }
+  hoverRatio.value = nextRatio
 }
 
 function onPointerLeave() {
@@ -85,14 +128,25 @@ function onClick(e: MouseEvent) {
       @click="onClick"
     >
       <!-- Track -->
-      <div class="relative h-2.5 w-full overflow-hidden rounded-full bg-secondary">
+      <div class="relative h-3 w-full overflow-hidden rounded-full bg-secondary">
+        <!-- Engaged / state spans -->
         <div
-          class="h-full bg-primary transition-[width] duration-75"
+          v-for="(span, idx) in stateSpans"
+          :key="`span-${idx}`"
+          :title="span.label"
+          :class="['absolute top-0 h-full', span.colorClass]"
+          :style="{ left: `${span.startPct}%`, width: `${span.widthPct}%` }"
+        />
+
+        <!-- Playback progress overlay -->
+        <div
+          class="pointer-events-none absolute top-0 left-0 h-full bg-foreground/25 transition-[width] duration-75"
           :style="{ width: `${progressPct}%` }"
         />
-        <!-- Event markers -->
+
+        <!-- Alert / other point event markers -->
         <button
-          v-for="(ev, idx) in events || []"
+          v-for="(ev, idx) in pointEvents"
           :key="`${ev.type}-${idx}`"
           type="button"
           :title="`${ev.type} @ ${formatPlaybackTime(ev.timeSec)}`"
@@ -112,7 +166,7 @@ function onClick(e: MouseEvent) {
         :style="{ left: `${progressPct}%` }"
       />
 
-      <!-- Sprite hover preview -->
+      <!-- Sprite hover preview (uses <img> with credentials so HttpOnly cookie is sent) -->
       <div
         v-if="hoverRatio !== null"
         class="pointer-events-none absolute bottom-12 z-20 -translate-x-1/2 overflow-hidden rounded-md border bg-card shadow-lg"
@@ -120,13 +174,20 @@ function onClick(e: MouseEvent) {
       >
         <div
           v-if="hoverSpriteUrl && !spriteError"
-          class="h-16 w-28 bg-cover bg-no-repeat"
-          :style="{
-            backgroundImage: `url(${hoverSpriteUrl})`,
-            backgroundPosition: `${hoverFrameOffsetPct}% 0%`,
-            backgroundSize: '1200% 100%',
-          }"
-        />
+          class="relative h-16 w-28 overflow-hidden bg-black"
+        >
+          <img
+            :src="hoverSpriteUrl"
+            crossorigin="use-credentials"
+            alt=""
+            class="absolute top-0 left-0 h-full max-w-none"
+            :style="{
+              width: '1200%',
+              transform: `translateX(-${(hoverFrameIndex / 12) * 100}%)`,
+            }"
+            @error="spriteError = true"
+          />
+        </div>
         <div class="px-2 py-1 text-center font-mono text-[11px] text-foreground tabular-nums">
           {{ formatPlaybackTime(hoverTimeSec) }}
         </div>
@@ -136,16 +197,16 @@ function onClick(e: MouseEvent) {
     <!-- Compact legend -->
     <div v-if="events?.length" class="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
       <span class="flex items-center gap-1">
-        <span class="h-2 w-2 rounded-full bg-emerald-400" />
-        Engaged / state
+        <span class="h-2 w-2 rounded-full bg-emerald-500" />
+        Engaged
+      </span>
+      <span class="flex items-center gap-1">
+        <span class="h-2 w-2 rounded-full bg-sky-500" />
+        Overriding / other
       </span>
       <span class="flex items-center gap-1">
         <span class="h-2 w-2 rounded-full bg-amber-400" />
-        Alert / disengage
-      </span>
-      <span class="flex items-center gap-1">
-        <span class="h-2 w-2 rounded-full bg-sky-400" />
-        Other event
+        Alert / soft disabling
       </span>
     </div>
   </div>
