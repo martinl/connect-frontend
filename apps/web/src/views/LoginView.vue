@@ -21,7 +21,8 @@ const errorMsg = ref('')
 const verifying = ref(false)
 
 function handleGitHubSignIn() {
-  auth.startOAuthLogin()
+  const returnTo = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+  auth.startOAuthLogin(returnTo)
 }
 
 async function handleDevJwtSubmit() {

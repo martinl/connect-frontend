@@ -179,7 +179,7 @@ export function useRouteCoordsQuery(
           const url = getSegmentDataUrl(dId.value, rId.value, seg, 'coords.json')
           if (!url) return []
           try {
-            const res = await fetch(url, { headers })
+            const res = await fetch(url, { headers, credentials: 'include' })
             if (!res.ok) return []
             const raw = (await res.json()) as unknown
             if (!Array.isArray(raw)) return []
@@ -230,7 +230,7 @@ export function useRouteEventsQuery(
           const url = getSegmentDataUrl(dId.value, rId.value, seg, 'events.json')
           if (!url) return []
           try {
-            const res = await fetch(url, { headers })
+            const res = await fetch(url, { headers, credentials: 'include' })
             if (!res.ok) return []
             const raw = (await res.json()) as unknown
             if (!Array.isArray(raw)) return []

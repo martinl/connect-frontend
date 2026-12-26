@@ -821,6 +821,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v2/auth/h/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start GitHub OAuth login (PKCE)
+         * @description Generates a CSPRNG state and PKCE S256 verifier sealed in an HttpOnly cookie (oauth_tx) and redirects to GitHub OAuth.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Optional relative frontend path to redirect to after login (default /) */
+                    return_to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Redirect to GitHub OAuth authorize URL */
+                302: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid return_to path */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description GitHub OAuth not configured */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/auth/h/redirect": {
         parameters: {
             query?: never;
@@ -830,7 +884,7 @@ export interface paths {
         };
         /**
          * GitHub OAuth callback redirect
-         * @description OAuth callback target for GitHub. Validates state against allowed frontend origins and redirects to the frontend with the authorization code.
+         * @description Verifies state and PKCE verifier from the oauth_tx cookie, exchanges the authorization code with GitHub, sets an HttpOnly session cookie, and redirects to the frontend.
          */
         get: {
             parameters: {
@@ -844,15 +898,22 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Redirect to allowlisted frontend URL with code */
+                /** @description Sets HttpOnly session cookie and redirects to FRONTEND_URL */
                 302: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Missing code/state or disallowed redirect target */
+                /** @description Missing/invalid code, state, or oauth_tx cookie */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description GitHub OAuth exchange failed */
+                401: {
                     headers: {
                         [name: string]: unknown;
                     };

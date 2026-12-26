@@ -28,7 +28,7 @@ const authMiddleware: Middleware = {
     return request
   },
   async onResponse({ response, request }) {
-    if (response.status === 401 && request.headers.has('Authorization')) {
+    if (response.status === 401 && !request.url.endsWith('/v1/me')) {
       onUnauthorizedFn()
     }
     return response
@@ -37,6 +37,7 @@ const authMiddleware: Middleware = {
 
 export const apiClient = createClient<paths>({
   baseUrl: apiBaseUrl,
+  credentials: 'include',
 })
 
 apiClient.use(authMiddleware)

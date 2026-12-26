@@ -51,6 +51,7 @@ async function initPlayer() {
     if (HlsCtor.isSupported()) {
       hlsInstance = new HlsCtor({
         xhrSetup: (xhr) => {
+          xhr.withCredentials = true
           if (auth.token) {
             xhr.setRequestHeader('Authorization', `JWT ${auth.token}`)
           }
